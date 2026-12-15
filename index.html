@@ -3553,9 +3553,14 @@ function usePage(){const h=(location.hash.slice(1)||'home').split('?')[0].slice(
 addEventListener('hashchange',usePage);setTimeout(usePage,800);
 let useLast=Date.now();['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{useLast=Date.now()},{passive:true}));
 setInterval(()=>{if(!document.hidden&&Date.now()-useLast<60e3){useT().min++;save();if(useT().min%5===0)useBump()}},60e3);
-document.addEventListener('input',e=>{if(e.target.id!=='rf-q')return;clearTimeout(usePage.rt);usePage.rt=setTimeout(()=>{const q=e.target.value.trim();if(q.length<3)return;
-  const u=useT();u.rf++;const top=document.querySelector('.rftop');const m=top&&top.textContent.match(/\b(SC|SG|GG|S|G|R|T)\d{1,2}\b/);
-  if(m){u.rr[m[0]]=(u.rr[m[0]]||0)+1;const ks=Object.keys(u.rr);if(ks.length>40){ks.sort((a,b)=>u.rr[a]-u.rr[b]).slice(0,ks.length-40).forEach(k=>delete u.rr[k])}}useBump()},1800)});
+/* count every Rule Finder lookup: typed, suggestion chip, recent, or voice */
+const RFC={q:'',since:0,done:''};
+setInterval(()=>{const q=document.getElementById('rf-q');if(!q||location.hash!=='#rulefinder')return;const v=q.value.trim();
+  if(v!==RFC.q){RFC.q=v;RFC.since=Date.now();return}
+  if(v.length<3||Date.now()-RFC.since<1500)return;const top=document.querySelector('.rftop');const m=top&&top.textContent.match(/\b(SC|SG|GG|S|G|R|T)\d{1,2}\b/);
+  const key=v.toLowerCase()+'|'+(m?m[0]:'');if(key===RFC.done)return;RFC.done=key;
+  const u=useT();u.rf++;if(m){u.rr[m[0]]=(u.rr[m[0]]||0)+1;const ks=Object.keys(u.rr);if(ks.length>40){ks.sort((a,b)=>u.rr[a]-u.rr[b]).slice(0,ks.length-40).forEach(k=>delete u.rr[k])}}useBump()},500);
+document.addEventListener('click',e=>{const a=e.target.closest('.rfall a[href*="/rules/"]');if(!a)return;const m=a.getAttribute('href').match(/rules\/([A-Z]{1,2}\d{1,2})\.html/);if(m){const u=useT();u.rr[m[1]]=(u.rr[m[1]]||0)+1;useBump()}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="game_manual"],a[href*="events.vex.com"]');if(a){useT().mo++;useBump()}},true);
 {const _o=partOpen;partOpen=function(id,from){if(from){useT().pt++;useBump()}return _o(id,from)}}
 {const _p=achPack;achPack=function(){return{..._p(),u:st.use||null}}}
@@ -3599,6 +3604,29 @@ function thmSet(t){document.documentElement.dataset.theme=t;try{localStorage.set
 :root[data-theme=dark] .acct,:root[data-theme=dark] .btn:not(.pri){border-color:#4a5160}
 :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#1b1e25;color:var(--ink);border-color:#4a5160}
 :root[data-theme=dark] .btn.pri,:root[data-theme=dark] .aibtn{color:#fff}`;document.head.appendChild(e)})();
+/* ---------- live Insights: refresh every 20 s ---------- */
+const INSL={t:0,busy:false,at:0};
+async function insRefresh(){
+  if(INSL.busy||document.hidden||location.hash!=='#insights')return;
+  if(document.querySelector('.lrow.open,.ld2,.ach-whobox:not([hidden])'))return insStamp('paused while a learner or badge is open');
+  if(!document.querySelector('#in-body .big'))return;
+  INSL.busy=true;const y=scrollY;
+  try{
+    if(INSSRC==='web'){let p='';try{p=localStorage.getItem('vex.ins')||''}catch(e){}if(!p){INSL.busy=false;return}
+      const r=await sbRpc('stats',{p_pass:p});const j=r.ok?await r.json():null;if(!Array.isArray(j)){INSL.busy=false;return}
+      j.forEach(x=>{const q={...(x.qs||{})};x.ach=q._p||null;delete q._p;x.qs=q;x.days=fixDays(x)});
+      const v=j.map(x=>({id:x.id,data:()=>({last:x.last,first:x.first,days:x.days||[],qs:x.qs,rank:x.rank||'',ach:x.ach,acct:x.acct||'',team:x.team||''})}));
+      const pl=j.filter(x=>x.name).map(x=>({id:x.id,data:()=>({name:x.name,team:x.team,qs:x.qs,badges:(x.ach&&x.ach.b)||{},updated:x.last,first:x.first,acct:x.acct||''})}));
+      INSDB={collection:n=>({get:async()=>({docs:n==='visits'?v:n==='players'?pl:[]})})};}
+    await insights();await new Promise(r=>setTimeout(r,400));scrollTo(0,y);INSL.at=Date.now();insStamp();
+  }catch(e){}INSL.busy=false}
+function insStamp(note){const h=view.querySelector('h2');if(!h||!/insights/i.test(h.textContent))return;let el=$('#ins-live');
+  if(!el){h.insertAdjacentHTML('afterend','<p id="ins-live" class="inslive"></p>');el=$('#ins-live')}
+  el.innerHTML=`<span class="insdot"></span><b>Live</b> · updates every 20 seconds${INSL.at?' · last updated '+new Date(INSL.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):''}${note?' · <i>'+note+'</i>':''}`}
+setInterval(insRefresh,20e3);
+addEventListener('hashchange',()=>{if(location.hash==='#insights'){INSL.at=Date.now();setTimeout(()=>insStamp(),1500);setTimeout(()=>insStamp(),5000)}});
+if(location.hash==='#insights'){INSL.at=Date.now();setTimeout(()=>insStamp(),5000)}
+(()=>{const e=document.createElement('style');e.textContent=`.inslive{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft);margin:6px 0 0}.inslive b{color:#1f9d55}.insdot{width:9px;height:9px;border-radius:50%;background:#1f9d55;box-shadow:0 0 0 0 rgba(31,157,85,.5);animation:insp 2s infinite}@keyframes insp{0%{box-shadow:0 0 0 0 rgba(31,157,85,.5)}70%{box-shadow:0 0 0 8px rgba(31,157,85,0)}100%{box-shadow:0 0 0 0 rgba(31,157,85,0)}}`;document.head.appendChild(e)})();
 /* ---------- routing ---------- */
 function route(){
   const h=location.hash.slice(1)||'home';
