@@ -31,4 +31,6 @@ One self-contained `index.html` (HTML, CSS and JavaScript, no build step), hoste
 
 ---
 
+© 2026 VEX Starter Guide. All rights reserved. See [LICENSE](LICENSE): you may view this code, but not copy or reuse it without permission.
+
 Not affiliated with VEX Robotics. Rules change during the season: always check the current official game manual.
