@@ -351,7 +351,7 @@ body.noscroll{overflow:hidden}
   </div>
 </header>
 <main id="view"></main><div id="toast" class="toast" role="status" aria-live="polite"></div>
-<footer><div class="wrap">A study guide for new VEX V5 builders, not affiliated with VEX Robotics. The app saves anonymous usage and quiz results (and your profile name, if you make one) so its owner can see how many people use it and which topics are hardest. Specs change between seasons: always check the current game manual and the <a href="https://kb.vex.com">VEX Library</a>.<br>© 2026 VEX Starter Guide. All rights reserved. VEX, VEX Robotics and V5 are trademarks of their owners.</div></footer>
+<footer><div class="wrap">A study guide for new VEX V5 builders, not affiliated with VEX Robotics. The app saves anonymous usage and quiz results (and your profile name, if you make one) so its owner can see how many people use it and which topics are hardest. Specs change between seasons: always check the current game manual and the <a href="https://kb.vex.com">VEX Library</a>. <a href="#feedback">Send feedback</a> to help improve this guide.<br>© 2026 VEX Starter Guide. All rights reserved. VEX, VEX Robotics and V5 are trademarks of their owners.</div></footer>
 
 <script>
 {
@@ -907,7 +907,7 @@ const $=s=>document.querySelector(s);
 const view=$('#view');
 
 function nav(cur){
-  $('#nav').innerHTML=[['home','Home'],['learn','VEX Basics'],['compete','Competition'],['parts','Parts'],['rulefinder','Rule Finder'],['glossary','Glossary'],...(AC.admin?[['insights','Insights']]:[])].map(([id,n])=>id==='learn'||id==='compete'?`<span class="navgrp" data-grp="${id}"><a href="#${id}" ${cur===id?'aria-current="page"':''}>${n}</a><button class="navcaret" data-mega="${id}" aria-expanded="false" aria-controls="mega" aria-label="Show ${n} topics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></span>`:`<a href="#${id}" ${cur===id?'aria-current="page"':''}>${n}</a>`).join('');megaBind();
+  $('#nav').innerHTML=[['home','Home'],['learn','VEX Basics'],['compete','Competition'],['parts','Parts'],['rulefinder','Rule Finder'],['glossary','Glossary'],['feedback','Feedback'],...(AC.admin?[['insights','Insights']]:[])].map(([id,n])=>id==='learn'||id==='compete'?`<span class="navgrp" data-grp="${id}"><a href="#${id}" ${cur===id?'aria-current="page"':''}>${n}</a><button class="navcaret" data-mega="${id}" aria-expanded="false" aria-controls="mega" aria-label="Show ${n} topics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></span>`:`<a href="#${id}" ${cur===id?'aria-current="page"':''}>${n}</a>`).join('');megaBind();
   const n=S.filter(s=>st.done[s.id]).length;
   $('#prog-t').textContent=`${n} of ${S.length} learned`;
   $('#prog-b').style.width=(n/S.length*100)+'%';
@@ -3675,12 +3675,142 @@ function acctAsk(){
 {const _t=toast;toast=function(b){_t(b);const t=$('#toast');if(t&&t.classList.contains('show')){clearTimeout(window._ngT);window._ngT=setTimeout(acctAsk,4700)}}}
 {const _m=msRec;msRec=function(Qn,v,ok){const r=_m(Qn,v,ok);ngQ++;if(ngQ===5){setTimeout(teamAsk,1400)}return r}}
 }
+/* ---------- feedback: AI troll filter (runs in the browser, free) ---------- */
+const FBAI={ext:null,p:null,good:null,bad:null};
+const FB_GOOD=['Add more videos showing how to build a drivetrain','The quiz questions were too hard for beginners','Please explain gear ratios more simply','Make the site load faster on my phone','Add a section about programming in VEXcode','The Rule Finder did not find the rule I searched for','I wish there were more pictures of real robots','Add practice quizzes for the game manual','Dark mode would be nice','The menu is confusing on mobile','More examples of autonomous code please','Explain how to wire the brain and motors','Some answers in the quiz seem wrong','It is great, keep adding topics','Add a page about pneumatics','Let teams compare their quiz scores','Add a glossary search bar','Translate the site into Spanish','I could not find the parts list','Show step by step build instructions','The text is too small to read','nothing, it is already really helpful','add more info about skills runs and scoring','make the lessons shorter','good site','great website, very useful','change the colors of the site','make the design look different','add more about VEX IQ'];
+const FB_BAD=['this site sucks lol','you are stupid','i like pizza','fortnite is better than vex','skibidi toilet rizz','your mom','go away nobody cares','lol lmao xd','delete this website','hi hi hi hi hi','i am batman','banana banana banana','whats 9 plus 10','subscribe to my channel','i hate robots and i hate you','buy cheap followers now','poop','asdfghjkl','sigma ohio gyatt','the earth is flat','who cares','67 67 67','bruh moment','touch grass','give me free stuff','i want free money','your site is gay','who made this nerd','this website is lame and cringe'];
+const FB_RUDE=/\b(f+u+c+k+\w*|sh[i1]t+\w*|b[i1]tch\w*|cunt\w*|d[i1]ck\w*|cock\w*|puss(y|ies)|n[i1]gg\w*|fag\w*|retard\w*|kys|kill\s*(your|ur)\s*self|porn\w*|penis|vagina|boob\w*|deez\s*nuts|ligma|sugma|whore|slut)\b/i;
+function fbBasic(t){
+  const s=String(t||'').trim(),low=s.toLowerCase(),letters=(low.match(/[a-z]/g)||[]).length;
+  if(!s)return null;
+  if(FB_RUDE.test(low))return 'rude or offensive words';
+  if(/(.)\1{5,}/.test(low.replace(/\s/g,'')))return 'repeated characters';
+  if(/(asdf|qwer|zxcv|hjkl|jkjk|sdfg|dfgh|fghj|ghjk|wasd)/.test(low))return 'keyboard mashing';
+  if(/(https?:\/\/|www\.|\.com\b|discord\.gg)/.test(low))return 'links or spam';
+  const words=low.match(/[a-z]{6,}/g)||[];
+  if(words.some(w=>!/[aeiouy]/.test(w)))return 'gibberish';
+  if(letters>=12){const v=(low.match(/[aeiouy]/g)||[]).length/letters;if(v<.18||v>.75)return 'gibberish'}
+  if(s.length>=12&&letters/s.replace(/\s/g,'').length<.5)return 'mostly symbols';
+  const ws=low.split(/\s+/).filter(Boolean);if(ws.length>=4&&new Set(ws).size/ws.length<.34)return 'repeated words';
+  return null;
+}
+async function fbExt(){
+  if(FBAI.ext)return FBAI.ext;if(typeof RFAI!=='undefined'&&RFAI.ext)return FBAI.ext=RFAI.ext;
+  if(!FBAI.p)FBAI.p=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');T.env.allowLocalModels=false;return T.pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{dtype:'q8'})})();
+  return FBAI.ext=await FBAI.p;
+}
+const fbDot=(a,b)=>{let s=0;for(let k=0;k<a.length;k++)s+=a[k]*b[k];return s};
+async function fbEmbed(arr){const ext=await fbExt();const o=await ext(arr,{pooling:'mean',normalize:true});return o.tolist()}
+async function fbAnchors(){if(!FBAI.good){FBAI.good=await fbEmbed(FB_GOOD);FBAI.bad=await fbEmbed(FB_BAD)}}
+/* judge a list of answers; each item is the combined free text of one response.
+   returns [{troll,reason,good,bad,outlier}] */
+async function fbJudge(texts){
+  const out=texts.map(t=>({troll:false,reason:fbBasic(t),good:0,bad:0,outlier:0}));
+  out.forEach(o=>{if(o.reason)o.troll=true});
+  const idx=texts.map((t,i)=>i).filter(i=>!out[i].troll&&String(texts[i]||'').trim());
+  if(!idx.length)return out;
+  await fbAnchors();const V=await fbEmbed(idx.map(i=>String(texts[i]).slice(0,500)));
+  const cen=new Array(384).fill(0);V.forEach(v=>v.forEach((x,k)=>cen[k]+=x));const cn=Math.hypot(...cen)||1;
+  idx.forEach((i,j)=>{const v=V[j],o=out[i];
+    o.good=Math.max(...FBAI.good.map(g=>fbDot(v,g)));o.bad=Math.max(...FBAI.bad.map(b=>fbDot(v,b)));
+    o.outlier=V.length>=5?fbDot(v,cen)/cn:1;
+    const onTopic=/\b(vex|robot\w*|quiz\w*|rules?|manual|motors?|gears?|drive\w*|code|coding|program\w*|build\w*|lessons?|topics?|pages?|videos?|explain\w*|add|website|site|section|parts?|sensors?|auton\w*|games?|team\w*)\b/i.test(texts[i]);
+    const mean=/\b(lol|lmao|nerds?|losers?|noobs?|cringe|gay|stupid|dumb|idiots?|trash|garbage|sucks?|lame|ugly)\b/i.test(texts[i]);
+    if(o.bad-o.good>(mean?-.05:onTopic?.15:.06)&&o.good<(mean?.5:.42)){o.troll=true;o.reason='off-topic or trolling (AI)'}
+    else if(V.length>=5&&o.outlier<.12&&o.good<.25){o.troll=true;o.reason='outlier, not about the site (AI)'}
+  });
+  return out;
+}
+/* ---------- feedback form (#feedback) ---------- */
+(()=>{const e=document.createElement('style');e.textContent=`.fbf{display:grid;gap:22px;max-width:640px;margin-top:22px}
+.fbq{background:var(--panel);border-radius:16px;padding:16px 18px}.fbq>b{display:block;font-size:17px;margin-bottom:10px}.fbq>b small{font-weight:500;color:var(--soft);font-size:14px}
+.fbst{display:flex;gap:6px}.fbst button{font-size:34px;line-height:1;background:none;border:0;padding:2px;color:var(--line);cursor:pointer}.fbst button.on{color:#f2b705}
+.fbch{display:flex;flex-wrap:wrap;gap:8px}.fbch button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.fbch button.on{background:var(--red);border-color:var(--red);color:#fff}
+.fbq textarea{width:100%;min-height:84px;box-sizing:border-box;font:16px Barlow,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.fbmsg{border-radius:12px;padding:12px 14px;font-size:15px;background:var(--panel)}.fbmsg.bad{background:light-dark(#fde8e8,#3a1414);color:light-dark(#8a1c1c,#ffb4b4)}
+.fbdone{background:var(--panel);border-radius:18px;padding:28px;text-align:center;max-width:640px;margin-top:22px}.fbdone div{font-size:48px}
+.fbad{margin-top:34px}.fbsum{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.fbsum div{background:var(--panel);border-radius:14px;padding:12px 16px;min-width:110px}.fbsum b{display:block;font:700 28px "Barlow Condensed",sans-serif}.fbsum span{font-size:13px;color:var(--soft)}
+.fbl{display:grid;gap:10px;margin-top:10px}.fbc{background:var(--panel);border-radius:14px;padding:12px 16px}.fbc .m{font-size:13px;color:var(--soft);margin-bottom:6px}.fbc p{margin:4px 0}.fbc p i{color:var(--soft);font-style:normal;font-weight:600}
+.fbc.rm{opacity:.75;border:1.5px dashed var(--line)}.fbc .rs{color:var(--red);font-weight:600;font-size:13px}.fbc button{margin-top:6px;min-height:32px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--ink);font:600 13px Barlow,sans-serif;cursor:pointer}`;document.head.appendChild(e)})();
+const FBW=['New to VEX','On a team','Coach or mentor','Parent','Other'],FBU=['VEX Basics','Competition','Parts','Rule Finder','Glossary','Quizzes'];
+function feedback(){
+  const F={rating:0,who:'',used:new Set()};
+  view.innerHTML=`<section class="band"><div class="wrap"><h2>Feedback</h2><p class="lead" style="margin-top:12px">Help make this guide better. It takes about a minute, and no name is needed.</p>
+  <form class="fbf" id="fbf" novalidate>
+   <div class="fbq"><b>How useful is this site?</b><div class="fbst" id="fbst">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}</div></div>
+   <div class="fbq"><b>Who are you?</b><div class="fbch" id="fbwho">${FBW.map(w=>`<button type="button">${w}</button>`).join('')}</div></div>
+   <div class="fbq"><b>What did you use? <small>Pick any</small></b><div class="fbch" id="fbuse">${FBU.map(w=>`<button type="button">${w}</button>`).join('')}</div></div>
+   <div class="fbq"><b><label for="fbi">What should we improve?</label></b><textarea id="fbi" maxlength="1500" placeholder="Example: explain gear ratios with more pictures"></textarea></div>
+   <div class="fbq"><b><label for="fbn">What should we add next? <small>Optional</small></label></b><textarea id="fbn" maxlength="1500" placeholder="A topic, a tool, a video…"></textarea></div>
+   <div class="fbq"><b><label for="fbb">Anything confusing or broken? <small>Optional</small></label></b><textarea id="fbb" maxlength="1500" placeholder="Which page, and what happened?"></textarea></div>
+   <p class="fbmsg" id="fbm" hidden></p>
+   <div class="done-row" style="margin-top:0"><button class="btn pri" id="fbgo">Send feedback</button></div>
+  </form></div></section>`;
+  const paint=()=>$('#fbst').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n<=F.rating));
+  $('#fbst').onclick=e=>{const b=e.target.closest('button');if(b){F.rating=+b.dataset.n;paint()}};
+  $('#fbwho').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.who=F.who===b.textContent?'':b.textContent;$('#fbwho').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.textContent===F.who))};
+  $('#fbuse').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.textContent;F.used.has(t)?F.used.delete(t):F.used.add(t);b.classList.toggle('on',F.used.has(t))};
+  $('#fbf').onsubmit=async e=>{e.preventDefault();const m=$('#fbm'),go=$('#fbgo'),say=(t,bad)=>{m.hidden=false;m.textContent=t;m.classList.toggle('bad',!!bad)};
+    const imp=$('#fbi').value.trim(),nx=$('#fbn').value.trim(),br=$('#fbb').value.trim();
+    if(!F.rating)return say('Tap a star rating first.',1);
+    if(imp.length<3)return say('Please tell us one thing to improve.',1);
+    go.disabled=true;say('Checking your answer…');
+    let bad=[imp,nx,br].map(fbBasic).find(Boolean);
+    if(!bad){try{const r=await Promise.race([fbJudge([imp]),new Promise((_,j)=>setTimeout(()=>j('slow'),15000))]);if(r[0].troll)bad=r[0].reason}catch(err){}}
+    if(bad){go.disabled=false;return say('That doesn’t look like feedback about the site, so it wasn’t saved. Please share a real suggestion.',1)}
+    say('Sending…');
+    try{const r=await sbRpc('fb_submit',{p_sid:sbId().id,p_rating:F.rating,p_who:F.who||null,p_used:[...F.used],p_improve:imp,p_next:nx||null,p_broken:br||null});
+      const j=r.ok?await r.json():'err';
+      if(j==='ok'){view.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div class="fbdone"><div>🙌</div><h3>Thanks for the feedback!</h3><p class="lead" style="margin:8px auto 18px">We read every answer and use it to improve the guide.</p><a class="btn pri" href="#home" style="display:inline-flex;align-items:center">Back to home</a></div>`);$('#fbf').remove();window.scrollTo({top:0,behavior:'smooth'});return}
+      go.disabled=false;
+      say(j==='limit'?'You already sent feedback 3 times today. Thanks! Try again tomorrow.':j==='removed'?'That doesn’t look like feedback about the site, so it wasn’t saved.':j==='busy'?'Lots of feedback right now. Please try again in a few minutes.':'Feedback could not be sent right now. Please try again.',1);
+    }catch(err){go.disabled=false;say('Feedback could not be sent. Check your connection and try again.',1)}};
+}
+/* owner: feedback results on the Insights page (public website, passcode) */
+async function fbAdmin(){
+  const box=document.createElement('div');box.className='fbad';box.id='fbad';const w=view.querySelector('.wrap');if(!w||$('#fbad'))return;w.appendChild(box);
+  let pass='';try{pass=sessionStorage.getItem('vex.ins')||localStorage.getItem('vex.ins')||''}catch(e){}
+  box.innerHTML='<h3>Feedback</h3><p class="note">Loading feedback…</p>';
+  let rows;try{const r=await sbRpc('fb_list',{p_pass:pass});rows=r.ok?await r.json():null}catch(e){}
+  if(!Array.isArray(rows)){box.innerHTML='<h3>Feedback</h3><p class="note">Feedback could not be loaded. Run the feedback setup in Supabase first.</p>';return}
+  const draw=(note)=>{const ok=rows.filter(x=>x.status!=='removed'),rm=rows.filter(x=>x.status==='removed');
+    const avg=ok.filter(x=>x.rating).reduce((a,x,_,A)=>a+x.rating/A.length,0);
+    const cnt=k=>{const c={};ok.forEach(x=>[].concat(x[k]||[]).forEach(v=>c[v]=(c[v]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+    const top=cnt('used')[0],who=cnt('who')[0];
+    const card=(x,r)=>`<div class="fbc${r?' rm':''}"><div class="m">${x.rating?'★'.repeat(x.rating)+'☆'.repeat(5-x.rating):''} · ${tmFmt(x.at,1)}${x.who?' · '+esc(x.who):''}${(x.used||[]).length?' · used '+esc(x.used.join(', ')):''}</div>
+      <p><i>Improve:</i> ${esc(x.improve)}</p>${x.next?`<p><i>Add next:</i> ${esc(x.next)}</p>`:''}${x.broken?`<p><i>Confusing/broken:</i> ${esc(x.broken)}</p>`:''}
+      ${r?`<div class="rs">Removed by AI: ${esc(x.reason||'troll')}</div><button data-ok="${x.id}">Restore</button> <button data-del="${x.id}">Delete forever</button>`:`<button data-rm="${x.id}">Remove</button>`}</div>`;
+    box.innerHTML=`<h3>Feedback</h3>${note?`<p class="note">${note}</p>`:''}
+     <div class="fbsum"><div><b>${ok.length}</b><span>responses kept</span></div><div><b>${avg?avg.toFixed(1)+' ★':'–'}</b><span>average rating</span></div><div><b>${rm.length}</b><span>trolls removed by AI</span></div>${top?`<div><b style="font-size:20px">${esc(top[0])}</b><span>most used</span></div>`:''}${who?`<div><b style="font-size:20px">${esc(who[0])}</b><span>most common visitor</span></div>`:''}</div>
+     <div class="done-row" style="margin-top:6px"><button class="btn" id="fbcsv">Download CSV</button><button class="btn" id="fbscan">Re-check with AI</button></div>
+     <div class="fbl">${ok.length?ok.map(x=>card(x)).join(''):'<p class="note">No feedback yet.</p>'}</div>
+     ${rm.length?`<details style="margin-top:16px"><summary><b>Removed by AI (${rm.length})</b> · erased for good after 30 days</summary><div class="fbl">${rm.map(x=>card(x,1)).join('')}</div></details>`:''}`;
+    $('#fbcsv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+      const csv=['date,rating,who,used,improve,add_next,confusing_or_broken'].concat(ok.map(x=>[new Date(x.at).toISOString(),x.rating,x.who,(x.used||[]).join('; '),x.improve,x.next,x.broken].map(q).join(','))).join('\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vex-feedback-'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
+    $('#fbscan').onclick=()=>scan(1);
+    box.querySelectorAll('[data-rm],[data-ok],[data-del]').forEach(b=>b.onclick=async()=>{const id=+(b.dataset.rm||b.dataset.ok||b.dataset.del),st=b.dataset.rm?'removed':b.dataset.ok?'ok':'delete';
+      if(st==='delete'&&!confirm('Delete this response forever?'))return;
+      const r=await sbRpc('fb_mark',{p_pass:pass,p_ids:[id],p_status:st,p_reason:st==='removed'?'removed by owner':'kept by owner'});
+      if(r.ok){if(st==='delete')rows=rows.filter(x=>x.id!==id);else{const x=rows.find(x=>x.id===id);x.status=st;x.reason=st==='removed'?'removed by owner':'kept by owner'}draw()}})};
+  const scan=async all=>{const ok=rows.filter(x=>x.status!=='removed');if(!ok.length)return draw();
+    draw('🤖 AI is checking '+ok.length+' responses for trolling…');
+    try{const res=await fbJudge(ok.map(x=>x.improve));
+      ok.forEach((x,i)=>{const b=[x.next,x.broken].map(fbBasic).find(Boolean);if(b&&!res[i].troll){res[i].troll=true;res[i].reason=b}});
+      const bad=ok.map((x,i)=>[x,res[i]]).filter(p=>p[1].troll&&p[0].reason!=='kept by owner').map(([x,r])=>[x,r.reason]);
+      for(const [x,why] of bad){const r=await sbRpc('fb_mark',{p_pass:pass,p_ids:[x.id],p_status:'removed',p_reason:why});if(r.ok){x.status='removed';x.reason=why}}
+      draw(bad.length?`🤖 AI removed ${bad.length} troll answer${bad.length>1?'s':''}. You can restore any of them below.`:all?'🤖 AI checked every response. No trolls found.':'');
+    }catch(e){draw('The AI checker could not load, so nothing was removed. Try “Re-check with AI” again.')}};
+  draw();scan(0);
+}
+{const _j=insights;insights=async function(){await _j();if(INSDB&&location.hash==='#insights')fbAdmin()}}
+
 /* ---------- routing ---------- */
 function route(){
   const h=location.hash.slice(1)||'home';
   const s=S.find(x=>x.id===h);
-  if(s)topic(s);else if(h==='quiz'){qz={mode:null};quiz()}else if(h.startsWith('quiz-')&&QB[h.slice(5)])startQuiz(h.slice(5));else if(h==='tips')tips();else if(h==='account')account();else if(h==='badges')badges();else if(h==='insights')insights();else if(h==='glossary')glossary();else if(h==='rulefinder')ruleFinder();else if(h==='parts'||h.startsWith('parts-'))parts();else if(h==='ask')ask();else if(h==='compete')compete();else if(h==='learn')learn();else if(h.startsWith('compete-')&&CMP.find(c=>'compete-'+c.id===h))competeTopic(CMP.find(c=>'compete-'+c.id===h));else home();
-  nav(s||h==='tips'||h==='learn'?'learn':['quiz','badges','insights','account','glossary','rulefinder','ask','compete','parts'].includes(h)?h:h.startsWith('parts-')?'parts':h.startsWith('compete-')?'compete':h.startsWith('quiz-')?'quiz':'home');
+  if(s)topic(s);else if(h==='quiz'){qz={mode:null};quiz()}else if(h.startsWith('quiz-')&&QB[h.slice(5)])startQuiz(h.slice(5));else if(h==='tips')tips();else if(h==='account')account();else if(h==='badges')badges();else if(h==='insights')insights();else if(h==='feedback')feedback();else if(h==='glossary')glossary();else if(h==='rulefinder')ruleFinder();else if(h==='parts'||h.startsWith('parts-'))parts();else if(h==='ask')ask();else if(h==='compete')compete();else if(h==='learn')learn();else if(h.startsWith('compete-')&&CMP.find(c=>'compete-'+c.id===h))competeTopic(CMP.find(c=>'compete-'+c.id===h));else home();
+  nav(s||h==='tips'||h==='learn'?'learn':['quiz','badges','insights','account','glossary','rulefinder','ask','compete','parts','feedback'].includes(h)?h:h.startsWith('parts-')?'parts':h.startsWith('compete-')?'compete':h.startsWith('quiz-')?'quiz':'home');
   megaClose();pager(h);
   window.scrollTo(0,0);
   if(h.startsWith('parts-'))partOpen(h.slice(6));
