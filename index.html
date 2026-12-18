@@ -338,6 +338,189 @@ body.noscroll{overflow:hidden}
 
 @media(max-width:640px){.lvsw{display:grid;grid-template-columns:1fr 1fr;width:100%}.lvq{grid-column:1/-1;padding:2px 6px}.lvsw>button{padding:8px}}
 </style>
+<style id="mx-css">
+/* ===== Motion system =====
+   Thesis: the site is a map of a robot. Navigation should feel spatial —
+   going into a part opens out of what you tapped, going back folds the page
+   into the card it came from, moving between sections slides sideways in nav
+   order. Feedback is small and immediate; nothing loops for decoration. */
+:root{--mx-e:cubic-bezier(.16,1,.3,1);--mx-in:cubic-bezier(.5,0,.75,0)}
+h1,h2,h3{text-wrap:balance}p,small,.lead{text-wrap:pretty}
+.big b,.out b,#prog-t,.dcount,.bsprog span{font-variant-numeric:tabular-nums}
+::selection{background:color-mix(in srgb,var(--red) 28%,transparent)}
+
+/* --- view transition scaffolding --- */
+header{view-transition-name:mx-head}
+#nav a[aria-current=page]{view-transition-name:mx-nav}
+::view-transition-group(mx-nav){animation-duration:.42s;animation-timing-function:var(--mx-e)}
+::view-transition-group(mx-art),::view-transition-group(mx-title){animation-duration:.56s;animation-timing-function:var(--mx-e)}
+::view-transition-old(mx-art),::view-transition-new(mx-art){height:100%;object-fit:contain}
+::view-transition-old(mx-art){animation-duration:.28s}
+::view-transition-new(mx-art){animation-duration:.4s;animation-delay:.08s}
+html.mx-js::view-transition-old(root),html.mx-js::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.mx-back::view-transition-old(root){z-index:3}
+html.mx-theme header,html.mx-theme #nav a{view-transition-name:none!important}
+::view-transition-old(mx-head),::view-transition-new(mx-head){animation-duration:.2s}
+::view-transition-group(mx-lv){animation-duration:.36s;animation-timing-function:var(--mx-e)}
+.lvsw button.on{view-transition-name:mx-lv}
+
+/* --- press feedback: immediate, small, everywhere tappable --- */
+.btn,.go,.aigo,.opts button,nav a,.navcaret,.acct,.iqlink,.lvsw button,.prev,.next,.pc,.bigsec,.ctile,.aihome{transition:transform .16s var(--mx-e),background-color .15s,border-color .15s,box-shadow .25s var(--mx-e),color .15s}
+.btn:active,.go:active,.opts button:active:not(:disabled),nav a:active,.acct:active,.iqlink:active,.lvsw button:active,.prev:active,.next:active{transform:scale(.97)}
+.pc:active,.bigsec:active,.ctile:active,.aihome:active{transform:scale(.985)!important}
+
+/* --- hover: the card stays put (no edge flicker), its picture moves --- */
+.pc>svg,.ctile>svg,.bigsec .collage>svg{transition:transform .45s var(--mx-e)}
+.bigsec .collage>*{transition:transform .5s var(--mx-e)}
+@media(hover:hover) and (pointer:fine){
+ .pc:hover,.ctile:hover,.bigsec:hover{transform:none!important;border-color:var(--line)!important;box-shadow:0 2px 4px rgb(43 38 32/.05),0 14px 30px -8px rgb(43 38 32/.22)}
+ .pc:hover>svg,.ctile:hover>svg{transform:translateY(-4px) scale(1.04)}
+ .bigsec:hover .collage>*:nth-child(1){transform:translate(-3px,-3px)}.bigsec:hover .collage>*:nth-child(2){transform:translate(3px,-3px)}
+ .bigsec:hover .collage>*:nth-child(3){transform:translate(-3px,3px)}.bigsec:hover .collage>*:nth-child(4){transform:translate(3px,3px)}
+ .aihome:hover{box-shadow:0 16px 34px -10px rgb(0 0 0/.45)}
+ .aihome:hover .aigo{transform:translateX(3px)}
+ /* robot: hovering a label traces its leader line to the part */
+ .robot .hot path{transition:stroke-width .2s}
+ .robot .hot:hover path{stroke-width:2.4;animation:mx-march .5s linear infinite}
+ .robot .hot:hover .hp{animation:none;transform:scale(1.9);opacity:.45;transition:transform .3s var(--mx-e),opacity .3s}
+}
+@keyframes mx-march{to{stroke-dashoffset:-12}}
+
+/* --- focal moment: first home visit, the robot's labels attach to their parts --- */
+.hero.mx-intro .robot .hot>circle:not(.hp){animation:mx-dot .4s var(--mx-e) both}
+.hero.mx-intro .robot .hot path{animation:mx-line .35s var(--mx-e) both}
+.hero.mx-intro .robot .hot .tag,.hero.mx-intro .robot .hot .tag~*{animation:mx-tag .5s var(--mx-e) both}
+.hero.mx-intro .robot{animation:mx-rob .7s var(--mx-e) both}
+.hero.mx-intro h1,.hero.mx-intro p,.hero.mx-intro .go{animation:mx-up .6s var(--mx-e) both}
+.hero.mx-intro p{animation-delay:.06s}.hero.mx-intro .go{animation-delay:.12s}
+@keyframes mx-rob{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@keyframes mx-up{from{opacity:0;transform:translateY(14px)}}
+@keyframes mx-dot{from{transform:scale(0);opacity:0}}
+@keyframes mx-line{from{opacity:0}}
+@keyframes mx-tag{from{opacity:0;transform:translateY(4px) scale(.92)}}
+.robot .hot>circle,.robot .hot .tag,.robot .hot .tag~*{transform-box:fill-box;transform-origin:center}
+
+/* --- dropdown menu drops out of the nav bar --- */
+.mega:not([hidden]){animation:mx-drop .26s var(--mx-e)}
+@keyframes mx-drop{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 -60px 0);opacity:1}}
+
+/* --- quiz: right answer fills, wrong answer shakes, right one is then revealed --- */
+.opts .right{background-image:linear-gradient(90deg,var(--c200),var(--c200));background-repeat:no-repeat;animation:mx-fill .42s var(--mx-e) both}
+@keyframes mx-fill{from{background-size:0% 100%;color:var(--ink);background-color:var(--bg)}to{background-size:100% 100%}}
+.opts .wrong{animation:mx-shake .36s cubic-bezier(.36,.07,.19,.97) both}
+.opts .wrong~.right,.opts .right:has(~.wrong){animation-delay:.3s}
+@keyframes mx-shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.why{animation:mx-up .4s .15s var(--mx-e) both}
+
+/* --- mark as learned: green sweeps in, header progress grows --- */
+#prog-b{transition:width .7s var(--mx-e)}
+.btn.on.mx-just{background-image:linear-gradient(90deg,var(--c200),var(--c200));background-repeat:no-repeat;animation:mx-fill .45s var(--mx-e) both,mx-pop .45s var(--mx-e)}
+@keyframes mx-pop{40%{transform:scale(1.05)}}
+
+/* --- rank toast: medal lands with a turn --- */
+.toast{transition:transform .5s var(--mx-e)!important}
+.toast.show svg{animation:mx-medal .7s .1s var(--mx-e) both}
+@keyframes mx-medal{from{transform:rotate(-35deg) scale(.4);opacity:0}}
+
+/* --- flip cards: real weight --- */
+.track>*{transition:transform .18s var(--mx-e)}
+.track>*:active{transform:scale(.98)}
+
+/* --- fallback when View Transitions aren't supported --- */
+html:not(.mx-vt) #view>*{animation:mx-fade .25s var(--mx-e)}
+@keyframes mx-fade{from{opacity:0;transform:translateY(6px)}}
+
+@media(prefers-reduced-motion:reduce){
+ .hero.mx-intro *,.opts .wrong,.toast.show svg,.robot .hot:hover path{animation:none!important}
+ .pc:hover>svg,.ctile:hover>svg,.bigsec:hover .collage>*{transform:none!important}
+}
+</style>
+<script>
+(()=>{
+ const H=document.documentElement,E='cubic-bezier(.16,1,.3,1)',RM=matchMedia('(prefers-reduced-motion: reduce)');
+ const VT=!!document.startViewTransition;H.classList.add('mx-js');if(VT)H.classList.add('mx-vt');
+ const ON=true;
+ const ORDER=['home','learn','compete','parts','rulefinder','iqrules','glossary','quiz','badges','ask','feedback','account','insights','tips'];
+ const TS=()=>window.mxS||[];const isTopic=h=>TS().some(s=>s.id===h);
+ const depth=h=>!h||h==='home'?0:(isTopic(h)||/^(compete|parts|quiz)-/.test(h)||h==='tips')?2:1;
+ const base=h=>(h||'home').replace(/^parts-.*/,'parts');
+ const mem={};let last=null;
+ const pick=e=>{const t=e.target.closest&&e.target.closest('[data-go],a[href^="#"]');if(t)last={el:t,at:performance.now()}};
+ document.addEventListener('pointerdown',pick,true);
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')pick(e)},true);
+
+ const named=[];const nm=(el,n)=>{if(el){el.style.viewTransitionName=n;named.push(el)}};
+ const clear=()=>{named.splice(0).forEach(el=>el.style.viewTransitionName='')};
+ const artOf=el=>el&&(el.matches('.pc,.ctile')?el.querySelector(':scope>svg'):el.matches('.top')?null:null);
+ const titleOf=el=>el&&(el.querySelector(':scope h3')||el.querySelector('.ctile>span'));
+ const inView=r=>r&&r.width>0&&r.bottom>60&&r.top<innerHeight;
+ const ins=(r,rad)=>`inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px round ${rad}px)`;
+ const OLD='::view-transition-old(root)',NEW='::view-transition-new(root)';
+
+ window.mxRoute=function(raw){
+  const to=location.hash.slice(1)||'home',from=mxRoute.prev??to;mxRoute.prev=to;
+  if(!ON||!VT||from===to||base(from)===base(to)){raw();return}
+  mem[from]=scrollY;
+  const dF=depth(from),dT=depth(to);
+  let kind=dT>dF?'deeper':dT<dF?'back':'side',dir=1;
+  if(kind==='side'){const a=isTopic(from)&&isTopic(to)?TS().findIndex(s=>s.id===from):ORDER.indexOf(from),b=isTopic(from)&&isTopic(to)?TS().findIndex(s=>s.id===to):ORDER.indexOf(to);dir=b<a?-1:1}
+  const src=last&&performance.now()-last.at<2000&&last.el.isConnected&&!last.el.closest('header')?last.el:null;last=null;
+  if(dF<=1&&dT<=1&&!src){kind='side';const a=ORDER.indexOf(from),b=ORDER.indexOf(to);dir=b<a?-1:1}
+  if(RM.matches)kind='fade';
+  let hadArt=false,hadTitle=false;
+  let srcRect=null;
+  if(kind==='deeper'&&src){srcRect=(src.closest('.hot')||src).getBoundingClientRect();
+   const a=isTopic(to)&&artOf(src),ti=titleOf(src);if(a){nm(a,'mx-art');hadArt=true}if(ti){nm(ti,'mx-title');hadTitle=true}}
+  if(kind==='back'){nm(document.querySelector('#view .top .art'),'mx-art');nm(document.querySelector('#view h2'),'mx-title')}
+  H.classList.toggle('mx-back',kind==='back');
+  let backRect=null;
+  const t=document.startViewTransition(()=>{
+   clear();raw();
+   if(kind==='back'&&mem[to]!=null)scrollTo(0,mem[to]);
+   if(kind==='deeper'){if(hadArt)nm(document.querySelector('#view .top .art'),'mx-art');if(hadTitle)nm(document.querySelector('#view h2'),'mx-title')}
+   if(kind==='back'){const c=document.querySelector(`#view [data-go="${CSS.escape(from)}"]`);
+    if(c){const r=c.getBoundingClientRect();if(inView(r)){backRect=r;nm(artOf(c),'mx-art');nm(titleOf(c),'mx-title')}}}
+  });
+  t.ready.then(()=>{
+   const W=innerWidth,Hh=innerHeight;
+   if(kind==='deeper'){
+    const r=srcRect&&inView(srcRect)?srcRect:{top:Hh*.3,bottom:Hh*.7,left:W*.3,right:W*.7};
+    H.animate({clipPath:[ins(r,18),ins({top:0,left:0,right:W,bottom:Hh},0)]},{duration:560,easing:E,pseudoElement:NEW,fill:'both'});
+    H.animate({transform:['none','scale(.94)'],filter:['none','brightness(.72) saturate(.9)']},{duration:560,easing:E,pseudoElement:OLD,fill:'both'});
+   }else if(kind==='back'){
+    if(backRect){H.animate({clipPath:[ins({top:0,left:0,right:W,bottom:Hh},0),ins(backRect,18)],opacity:[1,1,0]},{duration:440,easing:E,pseudoElement:OLD,fill:'both'})}
+    else H.animate({transform:['none','scale(.92)'],opacity:[1,0]},{duration:300,easing:E,pseudoElement:OLD,fill:'both'});
+    H.animate({transform:['scale(.95)','none'],filter:['brightness(.72)','none']},{duration:480,easing:E,pseudoElement:NEW,fill:'both'});
+   }else if(kind==='side'){
+    H.animate({transform:['none',`translateX(${-dir*56}px)`],opacity:[1,0]},{duration:200,easing:'cubic-bezier(.4,0,1,1)',pseudoElement:OLD,fill:'both'});
+    H.animate({transform:[`translateX(${dir*72}px)`,'none'],opacity:[0,1]},{duration:420,delay:60,easing:E,pseudoElement:NEW,fill:'both'});
+   }else{
+    H.animate({opacity:[1,0]},{duration:150,pseudoElement:OLD,fill:'both'});
+    H.animate({opacity:[0,1]},{duration:220,pseudoElement:NEW,fill:'both'});
+   }
+  }).catch(()=>{});
+  t.finished.finally(()=>{clear();H.classList.remove('mx-back');afterEnter()});
+ };
+
+ function afterEnter(){
+  if(!ON||RM.matches)return;
+  document.querySelectorAll('#view .meter b,#view .mprog b,#view .pbar b').forEach((b,i)=>{b.style.transformOrigin='left';b.animate({transform:['scaleX(0)','none']},{duration:800,delay:120+i*60,easing:E})});
+ }
+ window.mxSwap=fn=>{if(!ON||!VT||RM.matches){fn();return}document.startViewTransition(fn)};
+ window.mxIntro=()=>{if(!ON)return;try{if(sessionStorage.getItem('mx-intro'))return;sessionStorage.setItem('mx-intro','1')}catch(e){}
+  const h=document.querySelector('.hero');if(!h)return;h.classList.add('mx-intro');
+  h.querySelectorAll('.robot .hot').forEach((g,i)=>{const d=.35+i*.07;g.querySelectorAll(':scope>circle:not(.hp)').forEach(c=>c.style.animationDelay=d+'s');g.querySelector('path').style.animationDelay=d+.12+'s';g.querySelectorAll('.tag,.tag~*').forEach(c=>c.style.animationDelay=d+.18+'s')});
+  setTimeout(()=>h.classList.remove('mx-intro'),2200)};
+
+ addEventListener('DOMContentLoaded',()=>{
+  const th=document.getElementById('thm');
+  if(th){const orig=th.onclick;th.onclick=e=>{if(!ON||!VT||RM.matches)return orig(e);const r=th.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+   H.classList.add('mx-theme');const t=document.startViewTransition(()=>orig(e));
+   t.ready.then(()=>H.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:620,easing:E,pseudoElement:NEW}));
+   t.finished.finally(()=>H.classList.remove('mx-theme'))}}
+ });
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="al" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f7f9"/><stop offset="0.5" stop-color="#c2c9d1"/><stop offset="0.52" stop-color="#adb5be"/><stop offset="1" stop-color="#dfe3e8"/></linearGradient><linearGradient id="alH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe3e8"/><stop offset="0.45" stop-color="#f5f7f9"/><stop offset="0.55" stop-color="#b9c1ca"/><stop offset="1" stop-color="#959ea9"/></linearGradient><linearGradient id="alIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd5db"/><stop offset="1" stop-color="#9aa3ad"/></linearGradient><linearGradient id="alWeb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f8893"/><stop offset="1" stop-color="#a7b0ba"/></linearGradient><linearGradient id="ox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a707a"/><stop offset="0.3" stop-color="#33373e"/><stop offset="0.65" stop-color="#15171b"/><stop offset="1" stop-color="#2b2f36"/></linearGradient><radialGradient id="face" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#d3d8de"/><stop offset="0.55" stop-color="#868e98"/><stop offset="1" stop-color="#3e434b"/></radialGradient><linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f47"/><stop offset="0.5" stop-color="#23262c"/><stop offset="1" stop-color="#181a1e"/></linearGradient><linearGradient id="plH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#15171b"/><stop offset="0.35" stop-color="#3b3f47"/><stop offset="1" stop-color="#121417"/></linearGradient><linearGradient id="plT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5058"/><stop offset="1" stop-color="#2c3037"/></linearGradient><radialGradient id="dome" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#cfd5db"/><stop offset="1" stop-color="#8d96a1"/></radialGradient><radialGradient id="rec" cx=".6" cy=".65" r=".8"><stop offset="0" stop-color="#3b4048"/><stop offset="0.7" stop-color="#0b0c0e"/></radialGradient><linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f63e0"/><stop offset="0.6" stop-color="#163a9c"/><stop offset="1" stop-color="#0e2669"/></linearGradient><radialGradient id="hub" cx=".4" cy=".35"><stop offset="0" stop-color="#5a606a"/><stop offset="1" stop-color="#24272d"/></radialGradient><radialGradient id="btn" cx=".4" cy=".35"><stop offset="0" stop-color="#6a707a"/><stop offset="1" stop-color="#2a2d33"/></radialGradient><radialGradient id="stick" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6b717b"/><stop offset="0.6" stop-color="#2a2e35"/><stop offset="1" stop-color="#121417"/></radialGradient><radialGradient id="cR" cx=".4" cy=".35"><stop offset="0" stop-color="#ff7a7f"/><stop offset="0.55" stop-color="#d22630"/><stop offset="1" stop-color="#8f1118"/></radialGradient><radialGradient id="cG" cx=".4" cy=".35"><stop offset="0" stop-color="#63e39c"/><stop offset="0.55" stop-color="#1f9d55"/><stop offset="1" stop-color="#0f5f33"/></radialGradient><radialGradient id="cB" cx=".4" cy=".35"><stop offset="0" stop-color="#8fb2ff"/><stop offset="0.55" stop-color="#1f5bd6"/><stop offset="1" stop-color="#123a94"/></radialGradient><linearGradient id="csR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f1118"/><stop offset="0.35" stop-color="#e2414a"/><stop offset="0.7" stop-color="#a5141e"/><stop offset="1" stop-color="#6e0c12"/></linearGradient><linearGradient id="csG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f5f33"/><stop offset="0.35" stop-color="#3cc479"/><stop offset="0.7" stop-color="#17804a"/><stop offset="1" stop-color="#0b4a27"/></linearGradient><linearGradient id="csB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#123a94"/><stop offset="0.35" stop-color="#4d7ff0"/><stop offset="0.7" stop-color="#1a4bb8"/><stop offset="1" stop-color="#0d2c70"/></linearGradient><radialGradient id="gearP" cx=".4" cy=".35"><stop offset="0" stop-color="#fbfcfd"/><stop offset="0.6" stop-color="#d7dce1"/><stop offset="1" stop-color="#aab2bc"/></radialGradient><radialGradient id="gearD" cx=".4" cy=".35"><stop offset="0" stop-color="#6a707a"/><stop offset="0.6" stop-color="#33373e"/><stop offset="1" stop-color="#1d2025"/></radialGradient><radialGradient id="nutG" cx=".4" cy=".35"><stop offset="0" stop-color="#f3f5f7"/><stop offset="0.6" stop-color="#c3c9d0"/><stop offset="1" stop-color="#8d96a1"/></radialGradient><radialGradient id="lens" cx=".35" cy=".3"><stop offset="0" stop-color="#6d84b8"/><stop offset="0.5" stop-color="#1a2236"/><stop offset="1" stop-color="#050607"/></radialGradient><linearGradient id="cw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".45" stop-color="#cdd3d9"/><stop offset=".7" stop-color="#e9ecef"/><stop offset="1" stop-color="#b9c0c8"/></linearGradient><linearGradient id="cf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9cfd6"/><stop offset=".5" stop-color="#aab2bb"/><stop offset=".75" stop-color="#c4cad1"/><stop offset="1" stop-color="#9aa3ad"/></linearGradient><linearGradient id="cb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a3acb6"/><stop offset="1" stop-color="#8e97a2"/></linearGradient><radialGradient id="gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#e0b33a"/><stop offset="1" stop-color="#9c7414"/></radialGradient><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#d22630"/></marker><filter id="blur" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="6"/></filter><filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter></defs></svg>
@@ -1015,7 +1198,7 @@ function home(){
     <button class="ctile" data-go="ask">${pic('qa')}<span>Q&amp;A</span><small>Ask and answer</small></button>
     <button class="ctile" data-go="quiz">${pic('quizp')}<span>Quiz</span><small>${st.best?`Best ${st.best} / ${MIX}`:'Test yourself'}</small></button>
     <button class="ctile" data-go="badges"><svg viewBox="0 0 240 150" aria-hidden="true"><g transform="translate(76 2) scale(.84)">${tierMedal(curTier()||TIERS[0],!!curTier(),140).replace(/^\s*<svg [^>]*>/,'<g>').replace(/<\/svg>\s*$/,'</g>')}</g></svg><span>Ranks</span><small>${curTier()?curTier().name+' · '+curTier().title:'Bronze, Silver, Gold, Platinum'}</small></button>
-   </div></div></section>`;
+   </div></div></section>`;if(window.mxIntro)mxIntro()
 }
 function learn(){
   view.innerHTML=`<section class="band"><div class="wrap"><p class="crumb"><a href="#home">Home</a> / VEX Basics</p><h2>VEX Basics</h2>
@@ -1044,7 +1227,7 @@ function topicFull(s){
    <div class="done-row"><button class="btn ${st.done[s.id]?'on':''}" id="mark">${st.done[s.id]?'Learned ✓':'Mark as learned'}</button>
    ${nx?`<button class="btn pri" data-go="${nx.id}">Next: ${nx.name}</button>`:`<button class="btn pri" data-go="tips">Next: Don’t forget</button>`}</div>
   </div></section>`;
-  $('#mark').onclick=()=>{st.done[s.id]=!st.done[s.id];save();topic(s);nav(s.id)};
+  $('#mark').onclick=()=>{st.done[s.id]=!st.done[s.id];save();topic(s);nav(s.id);if(st.done[s.id]){const m=$('#mark');if(m)m.classList.add('mx-just')}};
   if(s.id==='gears'){calc();compoundCalc()}
   if(s.id==='drivetrains'){driveBind();driveGuideBind()}if(s.id==='pneumatics')airBind();if(s.id==='coding')blockBind();
   bindDecks(view);
@@ -2651,7 +2834,7 @@ function topicL1(s){const L=L1[s.id];
 const lvUp=s=>`<div class="pmore"><div><b>Want more?</b><span>The Advanced level has all ${s.items.length} cards about ${s.name.toLowerCase()}, with numbers, tools and labs.</span></div><button class="btn pri" data-lv="2">Go to Advanced →</button></div>`;
 function l1Seen(id,i){st.l1=st.l1||{};st.l1[id]=st.l1[id]||{};if(st.l1[id][i])return;st.l1[id][i]=1;save()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||!view.contains(b))return;const s=S.find(x=>x.id===location.hash.slice(1));if(!s)return;
-  st.view=b.dataset.lv==='2'?'detail':'simple';save();topic(s);const w=$('.lvsw');if(w)w.scrollIntoView({block:'center'})});
+  st.view=b.dataset.lv==='2'?'detail':'simple';save();mxSwap(()=>{topic(s);const w=$('.lvsw');if(w)w.scrollIntoView({block:'center'})})});
 document.head.insertAdjacentHTML('beforeend',`<style>
 .lvsw{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 6px}
 .lvsw>button{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:10px 18px 10px 10px;font:800 17px Barlow;cursor:pointer;min-height:56px;text-align:left}
@@ -3937,7 +4120,8 @@ function iqRuleFinder(){
 (()=>{const e=document.createElement('style');e.textContent=`.iqtag{background:#7c3aed!important;color:#fff!important}.iqswap{margin:0 0 10px;font-size:14px}.iqswap a{color:var(--soft)}.iqlink{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:700;padding:8px 14px;border-radius:999px;border:2px solid #7c3aed;color:#7c3aed;text-decoration:none}.iqlink:hover{background:#7c3aed;color:#fff}`;document.head.appendChild(e)})();
 
 /* ---------- routing ---------- */
-function route(){
+function route(){window.mxS=S;mxRoute(routeRaw)}
+function routeRaw(){
   const h=location.hash.slice(1)||'home';
   const s=S.find(x=>x.id===h);
   if(s)topic(s);else if(h==='quiz'){qz={mode:null};quiz()}else if(h.startsWith('quiz-')&&QB[h.slice(5)])startQuiz(h.slice(5));else if(h==='tips')tips();else if(h==='account')account();else if(h==='badges')badges();else if(h==='insights')insights();else if(h==='feedback')feedback();else if(h==='glossary')glossary();else if(h==='rulefinder')ruleFinder();else if(h==='iqrules')iqRuleFinder();else if(h==='parts'||h.startsWith('parts-'))parts();else if(h==='ask')ask();else if(h==='compete')compete();else if(h==='learn')learn();else if(h.startsWith('compete-')&&CMP.find(c=>'compete-'+c.id===h))competeTopic(CMP.find(c=>'compete-'+c.id===h));else home();
