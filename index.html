@@ -475,7 +475,7 @@ html:not(.mx-vt) #view>*{animation:mx-fade .25s var(--mx-e)}
   H.classList.toggle('mx-back',kind==='back');
   let backRect=null;
   const t=document.startViewTransition(()=>{
-   clear();raw();
+   clear();raw();if(window.lvTopic)lvTopic();
    if(kind==='back'&&mem[to]!=null)scrollTo(0,mem[to]);
    if(kind==='deeper'){if(hadArt)nm(document.querySelector('#view .top .art'),'mx-art');if(hadTitle)nm(document.querySelector('#view h2'),'mx-title')}
    if(kind==='back'){const c=document.querySelector(`#view [data-go="${CSS.escape(from)}"]`);
@@ -509,8 +509,8 @@ html:not(.mx-vt) #view>*{animation:mx-fade .25s var(--mx-e)}
  window.mxSwap=fn=>{if(!ON||!VT||RM.matches){fn();return}document.startViewTransition(fn)};
  window.mxIntro=()=>{if(!ON)return;try{if(sessionStorage.getItem('mx-intro'))return;sessionStorage.setItem('mx-intro','1')}catch(e){}
   const h=document.querySelector('.hero');if(!h)return;h.classList.add('mx-intro');
-  h.querySelectorAll('.robot .hot').forEach((g,i)=>{const d=.35+i*.07;g.querySelectorAll(':scope>circle:not(.hp)').forEach(c=>c.style.animationDelay=d+'s');g.querySelector('path').style.animationDelay=d+.12+'s';g.querySelectorAll('.tag,.tag~*').forEach(c=>c.style.animationDelay=d+.18+'s')});
-  setTimeout(()=>h.classList.remove('mx-intro'),2200)};
+  h.querySelectorAll('.robot .hot').forEach((g,i)=>{const d=1.1+i*.06;g.querySelectorAll(':scope>circle:not(.hp)').forEach(c=>c.style.animationDelay=d+'s');g.querySelector('path').style.animationDelay=d+.12+'s';g.querySelectorAll('.tag,.tag~*').forEach(c=>c.style.animationDelay=d+.18+'s')});
+  setTimeout(()=>h.classList.remove('mx-intro'),3000)};
 
  addEventListener('DOMContentLoaded',()=>{
   const th=document.getElementById('thm');
@@ -519,6 +519,220 @@ html:not(.mx-vt) #view>*{animation:mx-fade .25s var(--mx-e)}
    t.ready.then(()=>H.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:620,easing:E,pseudoElement:NEW}));
    t.finished.finally(()=>H.classList.remove('mx-theme'))}}
  });
+})();
+</script>
+<style id="lv-css">
+/* ===== Living robot ===== */
+.hero .robot{transform-origin:55% 60%;will-change:transform}
+.robot #mxSpot{pointer-events:none}
+/* home: no eyebrow labels, collage reads as one picture, not cards in a card */
+.bstag{display:none}
+.bigsec .collage{gap:3px;border-radius:14px;overflow:hidden;background:var(--line)}
+.bigsec .collage svg{border-radius:0!important}
+/* topic stats: tabular so counting doesn't jitter */
+.top .big b{font-variant-numeric:tabular-nums}
+</style>
+<script>
+(()=>{
+ const RM=matchMedia('(prefers-reduced-motion: reduce)'),FINE=matchMedia('(hover:hover) and (pointer:fine)');
+ // semi-implicit spring: stiffness k, damping c (per second units)
+ const S=(x,k=170,c=24)=>({x,v:0,t:x,k,c,step(dt){const a=this.k*(this.t-this.x)-this.c*this.v;this.v+=a*dt;this.x+=this.v*dt;return Math.abs(this.v)>1e-3||Math.abs(this.t-this.x)>1e-3},snap(){this.x=this.t;this.v=0}});
+ const SPOT={gears:[300,140,62],brain:[185,232,82],motors:[479,302,44],battery:[389,304,66],structure:[322,331,120],drivetrains:[320,352,150],tools:[392,331,30]};
+ const ARM=[170,-28];
+ let R=null;
+ function mount(){
+  const svg=document.querySelector('.hero .robot');if(!svg||svg.dataset.lv)return;svg.dataset.lv=1;
+  const $=id=>svg.querySelector('#'+id);
+  const st={svg,body:$('mxBody'),shadow:$('mxShadow'),a1:$('mxA1'),a2:$('mxA2'),end:$('mxE'),g1:$('mxG1'),g2:$('mxG2'),wheels:[...svg.querySelectorAll('.mxw')],spot:$('mxSpot'),spotC:$('mxSpotC'),
+   lift:S(0,120,16),tx:S(0,90,16),ty:S(0,90,16),sx:S(320),sy:S(260),sr:S(60,200,26),so:S(0,200,28),by:S(0,260,14),ws:S(0,40,10),wa:0,bx:0,focus:null,hoverLift:0,scrollLift:0,intro:null,running:false,visible:true,last:0};
+  R=st;
+  // entrance: drive in, settle suspension, flex the lift, once per session
+  let first=false;try{first=!sessionStorage.getItem('lv-in');sessionStorage.setItem('lv-in','1')}catch(e){}
+  if(first&&!RM.matches){st.intro={t:0};st.bx=-190}
+  new IntersectionObserver(es=>{st.visible=es[0].isIntersecting;if(st.visible)kick()}).observe(svg);
+  const hero=svg.closest('.hero');
+  if(FINE.matches&&!RM.matches){
+   hero.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();st.tx.t=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width/2)));st.ty.t=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height/2)));kick()});
+   hero.addEventListener('pointerleave',()=>{st.tx.t=0;st.ty.t=0;kick()});
+  }
+  const on=g=>{const id=g&&g.dataset.go;st.focus=id||null;
+   if(id&&SPOT[id]){const[x,y,r]=SPOT[id];const was=st.so.t>0;st.sx.t=x;st.sy.t=y;st.sr.t=r;st.so.t=1;if(!was||RM.matches){st.sx.snap();st.sy.snap();if(!was)st.sr.x=r*2.2}}else st.so.t=0;
+   st.hoverLift=id==='gears'?.52:0;st.ws.t=id==='motors'||id==='drivetrains'?5:0;kick()};
+  svg.addEventListener('pointerover',e=>{const g=e.target.closest('.hot');if(g)on(g)});
+  svg.addEventListener('pointerout',e=>{const g=e.target.closest('.hot');if(g&&!g.contains(e.relatedTarget))on(null)});
+  svg.addEventListener('focusin',e=>{const g=e.target.closest('.hot');if(g)on(g)});
+  svg.addEventListener('focusout',()=>on(null));
+  kick();
+ }
+ function kick(){if(R&&!R.running&&R.svg.isConnected){R.running=true;R.last=performance.now();requestAnimationFrame(tick)}}
+ const easeOut=t=>1-Math.pow(1-t,3);
+ function tick(now){
+  const st=R;if(!st||!st.svg.isConnected){if(st)st.running=false;return}
+  const dt=Math.min(.033,(now-st.last)/1000);st.last=now;
+  let busy=false;
+  if(st.intro){const t=(st.intro.t+=dt);
+   const d=Math.min(1,t/1.0);const nbx=-190*(1-easeOut(d));st.wa+=(nbx-st.bx)/44;st.bx=nbx;
+   if(d>=1&&!st.intro.landed){st.intro.landed=1;st.by.v=-60}          // suspension kick on stop
+   st.introLift=t>1.05&&t<1.55?.42:0;
+   if(t>2.2){st.intro=null;st.introLift=0}busy=true}
+  st.scrollLift=RM.matches?0:Math.max(0,Math.min(1,scrollY/520))*.38;
+  st.lift.t=Math.max(st.hoverLift,st.introLift||0,st.scrollLift);
+  for(const k of['lift','tx','ty','sx','sy','sr','so','by','ws'])if(st[k].step(dt))busy=true;
+  if(Math.abs(st.ws.x)>.01){st.wa+=st.ws.x*dt;busy=true}
+  // draw
+  const th=st.lift.x,deg=-th*180/Math.PI,c=Math.cos(-th),s=Math.sin(-th);
+  const dx=ARM[0]*c-ARM[1]*s-ARM[0],dy=ARM[0]*s+ARM[1]*c-ARM[1];
+  st.a1&&st.a1.setAttribute('transform',`rotate(${deg.toFixed(2)} 300 196)`);
+  st.a2&&st.a2.setAttribute('transform',`rotate(${deg.toFixed(2)} 300 140)`);
+  st.end&&st.end.setAttribute('transform',`translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
+  st.g1&&st.g1.setAttribute('transform',`rotate(${deg.toFixed(2)})`);
+  st.g2&&st.g2.setAttribute('transform',`rotate(${(-deg*5).toFixed(2)})`);
+  const wd=(st.wa*180/Math.PI).toFixed(1);st.wheels.forEach(w=>w.setAttribute('transform',`rotate(${wd} ${w.dataset.cx} ${w.dataset.cy})`));
+  st.body&&st.body.setAttribute('transform',`translate(${st.bx.toFixed(1)} ${st.by.x.toFixed(2)})`);
+  st.shadow&&st.shadow.setAttribute('transform',`translate(${st.bx.toFixed(1)} 0)`);
+  if(st.spotC){st.spotC.setAttribute('cx',st.sx.x.toFixed(1));st.spotC.setAttribute('cy',st.sy.x.toFixed(1));st.spotC.setAttribute('r',Math.max(1,st.sr.x).toFixed(1));st.spot.setAttribute('opacity',(Math.max(0,st.so.x)*.62).toFixed(3))}
+  st.svg.style.transform=(st.tx.x||st.ty.x)?`perspective(1100px) rotateY(${(st.tx.x*7).toFixed(2)}deg) rotateX(${(-st.ty.x*5).toFixed(2)}deg)`:'';
+  if((busy||st.intro)&&st.visible)requestAnimationFrame(tick);else st.running=false;
+ }
+ addEventListener('scroll',()=>{if(R&&R.visible)kick()},{passive:true});
+ // topic entrance: numbers count up, deck is dealt
+ function topicEnter(){
+  if(RM.matches)return;
+  document.querySelectorAll('#view .top .big b').forEach((b,i)=>{const m=b.textContent.trim().match(/^(\d{1,4})(\D*)$/);if(!m)return;const n=+m[1],suf=m[2];if(n<2)return;const t0=performance.now()+120+i*90,D=700;
+   const f=now=>{const p=Math.max(0,Math.min(1,(now-t0)/D));b.textContent=Math.round(n*(1-Math.pow(1-p,4)))+suf;if(p<1&&b.isConnected)requestAnimationFrame(f)};const orig=b.textContent;requestAnimationFrame(f);setTimeout(()=>{if(b.isConnected)b.textContent=orig},D+400+i*90)});
+  const gaps=[0,45,80,105];
+  document.querySelectorAll('#view .deck').forEach((dk,di)=>{const r=dk.getBoundingClientRect();if(r.top>innerHeight)return;
+   [...dk.querySelectorAll('.track>*')].slice(0,4).forEach((c,i)=>c.animate({transform:[`translateX(${60-i*8}px) rotate(${3-i*.6}deg)`,'none'],opacity:[0,1]},{duration:420,delay:180+gaps[i],easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'}))});
+ }
+ window.lvMount=()=>{R=null;mount()};
+ window.lvTopic=topicEnter;
+ 
+})();
+</script>
+<style id="scr-css">
+.scr{margin-top:26px;background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,26px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(14px,3vw,28px);align-items:center}
+@media(max-width:760px){.scr{grid-template-columns:minmax(0,1fr)}}
+.scr h3{font-size:28px;margin-bottom:6px}
+.scr .sub{color:var(--soft);margin:0 0 14px}
+.scr svg{width:100%;height:auto;display:block}
+.scr .views{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;align-items:end;background:var(--bg);border-radius:14px;padding:10px}
+.scr .vlab{font:600 13px Barlow;color:var(--soft);text-align:center;margin-top:2px}
+.scrbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.scrbtns button{min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700;display:flex;align-items:center;gap:8px;transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .15s,border-color .15s,color .15s}
+.scrbtns button:active{transform:scale(.97)}
+.scrbtns button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.scrbtns svg{width:20px;height:20px}
+.scr .rule{font:700 30px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
+.scr .rule b{color:var(--redd)}
+.scr ul{margin:8px 0 0;padding-left:18px;color:var(--soft);display:grid;gap:4px;font-size:15px}
+</style>
+<script>
+(()=>{
+ const RM=matchMedia('(prefers-reduced-motion: reduce)');
+ const star=(r,ri)=>{let d='';for(let i=0;i<12;i++){const a=i*Math.PI/6-Math.PI/2,rr=i%2?ri:r;d+=(i?'L':'M')+(rr*Math.cos(a)).toFixed(2)+' '+(rr*Math.sin(a)).toFixed(2)}return d+'Z'};
+ const ARC=(cw)=>cw?'M-58 -6A60 22 0 1 0 50 -14':'M58 -6A60 22 0 1 1 -50 -14';
+ function html(){
+  const ridges=Array.from({length:16},(_,i)=>`<rect x="${-60+i*12}" y="-40" width="5" height="80" rx="2.5" fill="#000" opacity=".28"/>`).join('');
+  const threads=Array.from({length:14},(_,i)=>`<path d="M-9 ${i*6}L9 ${i*6-4}" stroke="#7d8691" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+  return `<div class="scr" id="scrp"><div>
+   <h3>Which way do I turn it?</h3>
+   <p class="rule" id="scr-rule"><b>Righty tighty</b>: clockwise to tighten.</p>
+   <p class="sub">Look down at the screw head. Turning clockwise (to the right) drives the screw in. Counterclockwise (to the left) backs it out.</p>
+   <div class="scrbtns" role="group" aria-label="Show direction">
+    <button type="button" data-scr="1" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 3v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Tighten (right)</button>
+    <button type="button" data-scr="-1" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)"><path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 3v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Loosen (left)</button>
+   </div>
+   <ul><li>Push down while you turn so the star tip stays seated.</li><li>Stop at snug. Cranking past snug strips the head or bends the metal.</li><li>Stuck screw? Hold the nut with the 11/32" wrench, then turn the screw.</li></ul>
+  </div>
+  <div class="views">
+   <div><svg viewBox="0 0 260 420" aria-label="Side view: a T15 screwdriver turning a screw into VEX metal">
+    <defs>
+     <linearGradient id="scrMet" x1="0" x2="1"><stop offset="0" stop-color="#7d8691"/><stop offset=".35" stop-color="#f4f6f8"/><stop offset=".6" stop-color="#c3cad2"/><stop offset="1" stop-color="#6b737e"/></linearGradient>
+     <linearGradient id="scrHan" x1="0" x2="1"><stop offset="0" stop-color="#1a1c20"/><stop offset=".3" stop-color="#4a4f58"/><stop offset=".55" stop-color="#2a2d33"/><stop offset="1" stop-color="#0e0f12"/></linearGradient>
+     <linearGradient id="scrRed" x1="0" x2="1"><stop offset="0" stop-color="#8c1219"/><stop offset=".35" stop-color="#f0434d"/><stop offset=".6" stop-color="#d22630"/><stop offset="1" stop-color="#7a1016"/></linearGradient>
+     <linearGradient id="scrAl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset="1" stop-color="#9aa3ad"/></linearGradient>
+     <clipPath id="scrHC"><rect x="-38" y="-80" width="76" height="160" rx="22"/></clipPath>
+     <clipPath id="scrSC"><rect x="-9" y="0" width="18" height="84"/></clipPath>
+     <clipPath id="scrAbove"><rect x="0" y="0" width="260" height="300"/></clipPath>
+    </defs>
+    <g transform="translate(130 0)">
+     <!-- metal: C-channel flange + nut under it -->
+     <rect x="-112" y="300" width="224" height="16" rx="2" fill="url(#scrAl)"/><rect x="-112" y="314" width="224" height="3" fill="#7d8691"/>
+     <rect x="-11" y="300" width="22" height="17" fill="#3a3f47"/>
+     <path d="M-112 300h224" stroke="#fff" stroke-width="1.5"/>
+     <!-- screw (moves) -->
+     <g id="scr-screw">
+      <g clip-path="url(#scrAbove)" transform="translate(0 0)"></g>
+      <g transform="translate(0 222)"><g clip-path="url(#scrSC)"><rect x="-9" y="0" width="18" height="84" fill="url(#scrMet)"/><g id="scr-thr">${threads}</g></g>
+       <path d="M-9 84l9 7l9-7z" fill="#8a929c"/>
+       <path d="M-20 0a20 13 0 0 1 40 0z" fill="url(#scrMet)" stroke="#5d646e" stroke-width="1"/><rect x="-20" y="-1" width="40" height="4" rx="1" fill="#6b737e"/></g>
+     </g>
+     <!-- nut below metal -->
+     <rect x="-24" y="317" width="48" height="16" rx="2" fill="#8d96a1"/><rect x="-24" y="317" width="48" height="4" fill="#c9cfd6"/><path d="M-8 317v16M8 317v16" stroke="#6b737e" stroke-width="1.2"/>
+     <text x="0" y="356" text-anchor="middle" font-size="13" font-family="Barlow" font-weight="600" fill="#6b6155">nut holds still</text>
+     <!-- screwdriver (moves with screw) -->
+     <g id="scr-drv">
+      <rect x="-5" y="128" width="10" height="94" fill="url(#scrMet)"/>
+      <path d="M-5 214h10l-2 8h-6z" fill="#2a2d33"/>
+      <rect x="-14" y="120" width="28" height="12" rx="3" fill="url(#scrRed)"/>
+      <g transform="translate(0 70)"><g clip-path="url(#scrHC)"><rect x="-38" y="-80" width="76" height="160" fill="url(#scrHan)"/><g id="scr-rid">${ridges}${ridges.replace(/x="(-?\d+)"/g,(m,x)=>`x="${+x+192}"`)}</g><rect x="-38" y="-80" width="76" height="160" fill="url(#scrHan)" opacity=".35"/><rect x="-38" y="28" width="76" height="14" fill="url(#scrRed)"/></g></g>
+      <!-- direction arc around handle -->
+      <g transform="translate(0 28)"><path id="scr-arc" d="${ARC(1)}" fill="none" stroke="var(--red)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 1"/><path id="scr-head" d="M0 0l-11 -6l2 11z" fill="var(--red)"/></g>
+     </g>
+     <text id="scr-depth" x="0" y="390" text-anchor="middle" font-size="15" font-family="Barlow" font-weight="700" fill="#2b2620"></text>
+    </g></svg><div class="vlab">Side view</div></div>
+   <div><svg viewBox="0 0 200 200" aria-label="Looking down at the screw head">
+     <circle cx="100" cy="100" r="62" fill="url(#scrMet)" stroke="#5d646e" stroke-width="2"/>
+     <circle cx="100" cy="100" r="50" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+     <g transform="translate(100 100)"><g id="scr-star"><path d="${star(24,14)}" fill="#24272d"/><path d="${star(24,14)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2"/><circle r="3" fill="#3a3f47"/></g></g>
+     <g transform="translate(100 100)"><g id="scr-ring"><path d="M0 -84A84 84 0 0 1 72.7 -42" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round"/><path d="M80 -32l-18 -2l11 -15z" fill="var(--red)"/></g></g>
+     <text id="scr-cw" x="100" y="196" text-anchor="middle" font-size="15" font-family="Barlow" font-weight="700" fill="#2b2620">clockwise</text>
+    </svg><div class="vlab">Looking down</div></div>
+  </div></div>`;
+ }
+ let A=null;
+ function bind(){
+  const root=document.getElementById('scrp');if(!root)return;
+  const q=s=>root.querySelector(s);
+  const st={dir:1,t:0,last:performance.now(),root,run:false,vis:true};A=st;
+  const set=d=>{st.dir=d;st.t=0;root.querySelectorAll('[data-scr]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.scr===d));
+   q('#scr-rule').innerHTML=d>0?'<b>Righty tighty</b>: clockwise to tighten.':'<b>Lefty loosey</b>: counterclockwise to loosen.';
+   q('#scr-cw').textContent=d>0?'clockwise':'counterclockwise';
+   q('#scr-arc').setAttribute('d',ARC(d>0));draw(RM.matches?1:0);kick()};
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-scr]');if(b)set(+b.dataset.scr)});
+  new IntersectionObserver(es=>{st.vis=es[0].isIntersecting;if(st.vis)kick()}).observe(root);
+  const TURNS=4,PITCH=6,RUN=2.8,HOLD=1.1,FADE=.35;
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  function draw(p){
+   const e=ease(Math.max(0,Math.min(1,p)));
+   const prog=st.dir>0?e:1-e;                  // 0 = screw up, 1 = screw seated
+   const y=prog*TURNS*PITCH;                    // how far in
+   const ang=st.dir*e*TURNS*360;                // rotation since start (cw positive)
+   q('#scr-screw').setAttribute('transform',`translate(0 ${y.toFixed(2)})`);
+   q('#scr-drv').setAttribute('transform',`translate(0 ${y.toFixed(2)})`);
+   // handle ridges: front surface moves left when turning clockwise (seen from above)
+   const off=((-ang/360*192)%192+192)%192;q('#scr-rid').setAttribute('transform',`translate(${(off-192).toFixed(2)} 0)`);
+   q('#scr-thr').setAttribute('transform',`translate(0 ${((ang/360*PITCH)%PITCH).toFixed(2)})`);
+   q('#scr-star').setAttribute('transform',`rotate(${ang.toFixed(1)})`);
+   const ring=q('#scr-ring');ring.setAttribute('transform',`${st.dir<0?'scale(-1 1) ':''}rotate(${(st.dir*ang*.25%360).toFixed(1)})`);
+   // arc draws on during the turn
+   const arc=q('#scr-arc'),L=arc.getTotalLength?arc.getTotalLength():300;const k=Math.min(1,p*1.4);arc.style.strokeDasharray=`${(L*k).toFixed(1)} ${L}`;
+   const pt=arc.getPointAtLength?arc.getPointAtLength(L*k):{x:0,y:0},pt2=arc.getPointAtLength?arc.getPointAtLength(Math.max(0,L*k-4)):{x:-1,y:0};
+   const a=Math.atan2(pt.y-pt2.y,pt.x-pt2.x)*180/Math.PI;const hd=q('#scr-head');hd.setAttribute('d','M3 0L-10 -8L-7 0L-10 8Z');hd.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) rotate(${a.toFixed(1)})`);hd.style.opacity=k>.05?1:0;
+   q('#scr-depth').textContent=prog>.98?'Seated: snug, stop here':prog<.02?'Screw is loose':'';
+  }
+  st.draw=draw;
+  function tick(now){
+   if(!root.isConnected){st.run=false;return}
+   const dt=Math.min(.05,(now-st.last)/1000);st.last=now;st.t+=dt;
+   const T=st.t,cyc=RUN+HOLD+FADE;
+   if(T<RUN)draw(T/RUN);else if(T<RUN+HOLD)draw(1);else if(T<cyc){const f=(T-RUN-HOLD)/FADE;root.querySelector('.views').style.opacity=String(1-Math.sin(f*Math.PI)*.6);draw(f<.5?1:0)}else{st.t=0;root.querySelector('.views').style.opacity='';}
+   if(st.vis&&!RM.matches)requestAnimationFrame(tick);else st.run=false;
+  }
+  function kick(){if(RM.matches){draw(1);return}if(st.run)return;st.run=true;st.last=performance.now();requestAnimationFrame(tick)}
+  set(1);
+ }
+ window.scrPanel=()=>{const top=document.querySelector('#view .top');if(!top||document.getElementById('scrp'))return;top.insertAdjacentHTML('afterend',html());bind()};
 })();
 </script>
 </head>
@@ -1121,9 +1335,9 @@ function robot(){
    <path d="M0 405H640M0 428H640" stroke="#fff" stroke-opacity=".1" stroke-width="1.2"/><path d="M0 388H640" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/></g>`;
   return `<svg class="robot" viewBox="0 0 640 450" role="img" aria-label="A VEX robot with labeled parts you can tap">
   ${floor}
-  ${shadow(340,394,250,10,.45)}
+  <g id="mxShadow">${shadow(340,394,250,10,.45)}</g>
   <g transform="translate(588 392) rotate(-8)"><rect x="-26" y="-9" width="26" height="18" rx="9" fill="#d22630" stroke="#7a1218" stroke-width="1.2"/><rect x="0" y="-9" width="26" height="18" rx="9" fill="#f2c230" stroke="#8a6a00" stroke-width="1.2"/><rect x="-22" y="-6" width="44" height="3" rx="1.5" fill="#fff" opacity=".45"/></g>
-  ${cable('M190 200C200 150 175 150 168 168')}
+  <g id="mxBody">${cable('M190 200C200 150 175 150 168 168')}
   ${cable('M232 214C300 214 320 150 338 150')}
   ${cable('M214 274C226 296 300 300 332 302')}
   ${cable('M236 262C340 262 420 270 452 290')}
@@ -1131,14 +1345,14 @@ function robot(){
   ${vch(288,126,194,24,11)}
   <g transform="translate(312 176) rotate(${(Math.atan2(142,110)*180/Math.PI).toFixed(2)})">${ch(0,-9,180,18,10)}</g>
   <!-- lift: 4-bar -->
-  ${arm(300,196,470,168,9)}
-  ${arm(300,140,470,112,9)}
-  ${vch(462,98,138,16,8)}
+  <g id="mxA1">${arm(300,196,470,168,9)}</g>
+  <g id="mxA2">${arm(300,140,470,112,9)}</g>
+  <g id="mxE">${vch(462,98,138,16,8)}
   ${flex(494,176,17)}${flex(494,214,17)}
-  <path d="M486 160h12M486 230h12" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/>
+  <path d="M486 160h12M486 230h12" stroke="#9aa3ad" stroke-width="3" stroke-linecap="round"/></g>
   ${box(330,118,48,44,10)}
-  <g transform="translate(300 140)">${gearG(60,40,false)}</g>
-  <g transform="translate(352 140)">${gearG(12,12,true)}</g>
+  <g transform="translate(300 140)"><g id="mxG1">${gearG(60,40,false)}</g></g>
+  <g transform="translate(352 140)"><g id="mxG2">${gearG(12,12,true)}</g></g>
   <!-- chassis -->
   ${box(330,288,118,32,12)}${[0,1,2,3].map(i=>`<rect class="led" x="${342+i*22}" y="301" width="15" height="6" rx="2" fill="#39e07f" style="animation-delay:${i*.25}s"/>`).join('')}
   ${box(146,284,54,36,10)}${cap(173,302,10,'G')}
@@ -1154,8 +1368,9 @@ function robot(){
   <path d="M135 210H196L166 260H135Z" fill="#fff" opacity=".07"/>
   ${Array.from({length:7},(_,i)=>`<rect x="${128+i*16}" y="268" width="10" height="4" rx="1" fill="#2a2e35"/>`).join('')}
   <!-- wheels -->
-  ${wheel(170,352,44)}${wheel(320,352,44)}${wheel(470,352,44)}
+  ${[170,320,470].map(x=>`<g class="mxw" data-cx="${x}" data-cy="352">${wheel(x,352,44)}</g>`).join('')}
   <circle cx="392" cy="331" r="5.5" fill="url(#dome)" stroke="#7d8691"/><path d="${star(5)}" transform="translate(392 331)" fill="#3b4048"/>
+  </g><defs><filter id="mxSpotB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter><mask id="mxSpotM" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="450"><rect width="640" height="450" fill="#fff"/><circle id="mxSpotC" cx="320" cy="260" r="60" fill="#000" filter="url(#mxSpotB)"/></mask></defs><radialGradient id="mxSpotG" cx="320" cy="270" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a070c" stop-opacity=".95"/><stop offset=".55" stop-color="#4a070c" stop-opacity=".75"/><stop offset="1" stop-color="#4a070c" stop-opacity="0"/></radialGradient><rect id="mxSpot" x="0" y="0" width="640" height="450" fill="url(#mxSpotG)" mask="url(#mxSpotM)" opacity="0"/>
   ${hot('gears',300,140,'Gears',196,66)}
   ${hot('brain',185,235,'Brain',14,150)}
   ${hot('motors',479,302,'Motors',540,232)}
@@ -1198,7 +1413,7 @@ function home(){
     <button class="ctile" data-go="ask">${pic('qa')}<span>Q&amp;A</span><small>Ask and answer</small></button>
     <button class="ctile" data-go="quiz">${pic('quizp')}<span>Quiz</span><small>${st.best?`Best ${st.best} / ${MIX}`:'Test yourself'}</small></button>
     <button class="ctile" data-go="badges"><svg viewBox="0 0 240 150" aria-hidden="true"><g transform="translate(76 2) scale(.84)">${tierMedal(curTier()||TIERS[0],!!curTier(),140).replace(/^\s*<svg [^>]*>/,'<g>').replace(/<\/svg>\s*$/,'</g>')}</g></svg><span>Ranks</span><small>${curTier()?curTier().name+' · '+curTier().title:'Bronze, Silver, Gold, Platinum'}</small></button>
-   </div></div></section>`;if(window.mxIntro)mxIntro()
+   </div></div></section>`;if(window.mxIntro)mxIntro();if(window.lvMount)lvMount()
 }
 function learn(){
   view.innerHTML=`<section class="band"><div class="wrap"><p class="crumb"><a href="#home">Home</a> / VEX Basics</p><h2>VEX Basics</h2>
@@ -1213,6 +1428,7 @@ function learn(){
 function topic(s){
   if(L1[s.id]&&lvCur(s.id)===1)topicL1(s);else{topicFull(s);if(L1[s.id]){const t=view.querySelector('.top .big');if(t)t.insertAdjacentHTML('afterend',lvSwitch(s,2)+offLink(s.id))}}
   if(typeof pager==='function')pager(s.id);
+  if(s.id==='tools'&&window.scrPanel)scrPanel();
 }
 function topicFull(s){
   const i=S.indexOf(s),nx=S[i+1];
